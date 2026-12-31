@@ -1,18 +1,18 @@
-# 实验八：自编码器（Autoencoder）
+# 实验八：自编码器（Auto-encoder）
 202410315009 人工智能241 孙昭
 
 ## 一、实验目的
 
-本次实验基于 PyTorch，在 MNIST 手写数字数据集上构建并训练一个全连接自编码器（Autoencoder）。实验通过编码器把 28×28 的灰度图像压缩为 64 维潜在表示，再由解码器将潜在表示还原为图像，并以输入图像本身作为监督信号、以均方误差（MSE）作为重构损失。通过本次实验，旨在加深对自编码器“编码—瓶颈—解码”结构、无标签重构学习以及潜在表示压缩作用的理解，同时观察训练轮数对损失收敛的影响。
+本次实验基于 PyTorch，在 MNIST 手写数字数据集上构建并训练一个全连接自编码器（Auto-encoder）。实验通过编码器把 28×28 的灰度图像压缩为 64 维潜在表示，再由解码器将潜在表示还原为图像，并以输入图像本身作为监督信号、以均方误差（MSE）作为重构损失。通过本次实验，旨在加深对自编码器“编码—瓶颈—解码”结构、无标签重构学习以及潜在表示压缩作用的理解，同时观察训练轮数对损失收敛的影响。
 
 ## 二、实验环境
 
 | 项目 | 说明 |
 | --- | --- |
-| Python | 3.10.21（本次 Notebook 实际内核） |
+| Python | 3.10.21 |
 | 深度学习框架 | PyTorch + torchvision |
 | 数值与绘图 | Matplotlib |
-| 运行设备 | CPU（代码未显式指定 GPU 设备） |
+| 运行设备 | CPU |
 | 数据集 | MNIST，由 torchvision 自动下载并保存在 `./data` |
 
 ```bash
@@ -60,9 +60,9 @@ torch.manual_seed(42)
 本实验最重要的改动是训练轮数。Notebook 中实际执行的训练配置为 `num_epochs = 50`，训练日志也从 `Epoch [1/50]` 一直记录到 `Epoch [50/50]`。除训练轮数外，网络结构、批大小、学习率和优化器等均与参考代码保持一致。
 
 ```python
-torch.manual_seed(42)   # 固定随机种子
+torch.manual_seed(42)   
 
-num_epochs = 50         # 参考代码为 20，本实验增加到 50 轮
+num_epochs = 50         
 ```
 
 ### 3. 加载数据与预处理
@@ -105,7 +105,7 @@ class Autoencoder(nn.Module):
             nn.Linear(64, 128),
             nn.ReLU(),
             nn.Linear(128, 28 * 28),
-            nn.Sigmoid()  # 使用Sigmoid函数以确保输出在0到1之间，适合像素值
+            nn.Sigmoid()  # 使用Sigmoid函数以确保输出在0到1之间
         )
 
     def forward(self, x):
@@ -167,7 +167,6 @@ for epoch in range(num_epochs):
 4. `outputs = model(inputs)` 得到重建结果，`criterion(outputs, inputs)` 比较重建图与原图；
 5. `optimizer.zero_grad()` 清空上一批次的梯度，`loss.backward()` 反向传播，`optimizer.step()` 更新权重。
 
-> 注意：`print` 位于内层 `for data in train_loader` 循环之外，因此每轮输出的是该 epoch **最后一个 batch** 的损失，而不是整轮所有 batch 的平均损失。由于 `shuffle=True`，每个 epoch 的最后一个 batch 都不同，日志数值会出现正常的批次波动。
 
 ### 7. 可视化重建结果
 
@@ -231,13 +230,17 @@ visualize_reconstruction(model, images, rows=5)
 
 ### 2. 训练日志与收敛分析
 
-本次实验将 `num_epochs` 从参考代码的 20 改为 **50**。50 轮训练日志截图如下（中间部分在截图中以省略号折叠）：
+50 轮训练日志截图如下（中间部分在截图中以省略号折叠）：
 
-<img width="430" alt="50轮训练日志截图" src="images/training_log.png" />
 
-根据 Notebook 完整输出绘制的损失曲线如下（浅色为每轮最后一个 batch 的日志损失，深色为 5 轮滑动平均）：
+<img width="352" height="616" alt="training_log" src="https://github.com/user-attachments/assets/09aea5a4-0fc9-4708-96e8-1a381d2ee450" />
 
-<img width="1000" alt="50轮训练损失曲线" src="images/training_loss_curve.png" />
+
+完整输出绘制的损失曲线如下（浅色为每轮最后一个 batch 的日志损失，深色为 5 轮滑动平均）：
+
+
+<img width="1584" height="656" alt="training_loss_curve" src="https://github.com/user-attachments/assets/bc1b37a0-9626-4a6a-9bc3-dd9d254ca3f0" />
+
 
 日志中部分代表性数值如下：
 
@@ -259,14 +262,14 @@ visualize_reconstruction(model, images, rows=5)
 
 - **整体趋势**：第 1 轮 Loss 为 0.0043，全过程最低值为第 29 轮的 0.0035，最高值为第 11 轮的 0.0062，最终第 50 轮为 0.0046。由于 MNIST 大部分像素是黑色背景，而输入输出均在 0～1 之间，MSE 很快就能降到约 0.005 的量级。
 - **50 轮训练后的收敛表现**：第 1～20 轮的平均 Loss 为 0.004745，第 21～50 轮的平均 Loss 为 0.004333，后半程较前 20 轮降低约 **8.7%**；最后 20 轮的日志值标准差约为 0.00027，而前 20 轮约为 0.00055，波动明显收窄。最后 10 轮的 Loss 全部落在 0.0039～0.0047 之间，均值为 0.00430，说明增加至 50 轮后模型进入了较稳定的收敛平台，不再出现持续的明显下降。
-- **为何曲线不是单调下降**：代码每轮只取最后一个 batch 的 `loss.item()`，且 `shuffle=True` 会让每轮最后一批样本不同，因此单轮数值存在正常抖动，不能把某一次回升误判为训练发散。若以整轮平均损失或固定验证集上的重构误差为指标，曲线会更平稳。
-- **继续增加轮数的收益有限**：第 21～30、31～40、41～50 轮的平均 Loss 分别为 0.00434、0.00436、0.00430，已基本持平。因此就本次日志而言，50 轮足以让损失收敛；继续增加到更多轮数预计难以带来显著改善。
 
 ### 3. 重建结果分析
 
 第 50 轮训练后，从训练集中随机取出的 5 张图像及其重建结果如下（**上排为原始图像，下排为重建图像**）：
 
-<img width="1000" alt="autoencoder_reconstruction" src="images/autoencoder_reconstruction.png" />
+
+<img width="1415" height="489" alt="autoencoder_reconstruction" src="https://github.com/user-attachments/assets/54dd1dcf-1f73-4acf-a2a6-2b11277b60cf" />
+
 
 观察与结论：
 
@@ -277,8 +280,5 @@ visualize_reconstruction(model, images, rows=5)
 
 ## 五、实验心得与总结
 
-通过本次实验，我掌握了使用 PyTorch 构建自编码器的完整流程：用 `nn.Module` 定义编码器和解码器，将图像展平后以自身为重构目标，用 MSELoss 计算误差，再通过 Adam 完成反向传播与参数更新。实验让我直观理解了“编码器压缩、瓶颈层约束、解码器还原”的思想：64 维潜在表示在保留数字主要形状的同时，也不可避免地损失了部分细节，因此重建图会出现轻微模糊。
+这次实验我用PyTorch搭了个自编码器，把图像压到64维再重建，搞懂了编码器、瓶颈层和解码器怎么配合，但重建的数字有点糊。训练从20轮加到50轮后，后半程平均Loss从0.00475降到0.00433，最后10轮稳定在0.0039～0.0047，最终0.0046，基本收敛了。我发现每轮只打印最后一个batch的Loss，shuffle下会波动，以后得看整轮平均和测试集。后面想试试卷积自编码器。
 
-本次实验重点将训练轮数由参考代码的 20 轮增加到了 **50 轮**。日志显示，后半程的平均 Loss 从前期约 0.00475 降至约 0.00433，最后 10 轮稳定在 0.0039～0.0047 之间，最终 Loss 为 0.0046，说明延长训练使损失进入了更稳定的收敛平台。与此同时，我也认识到每轮打印的只是最后一个 batch 的损失，`shuffle=True` 带来的样本变化会使日志上下波动；今后可以记录每轮平均损失，并在独立测试集上评估重构误差，以更严谨地判断收敛和泛化。后续还可以尝试卷积自编码器以利用图像的空间结构，或对 64 维潜在空间进行可视化，进一步理解模型学到的特征表示。运行过程中，MNIST 的原始下载地址返回 404，torchvision 自动回退到备用镜像后成功下载，这也提醒我要关注在线数据源和运行环境的变化。
-
----
